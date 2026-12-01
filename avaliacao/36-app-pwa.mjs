@@ -9,7 +9,8 @@
 //   - confere os sensores, os gráficos e as leituras guardadas;
 //   - corta a rede do navegador, recarrega o app e confere que os dados continuam lá;
 //   - religa a rede e confere que a sincronização volta.
-// Antes: `npm run build` em ../../pwa. Prints em relatorio-ponta-a-ponta/img/7[0-6]-app-*.png.
+// Antes: `npm run build` em ../../pwa. Prints em relatorio-ponta-a-ponta/img/9[0-6]-app-*.png.
+// As telas por tema (Início, Rebanho, Ambiente, Água) ficam no 38-app-telas.mjs.
 //   node 36-app-pwa.mjs
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs'
@@ -63,13 +64,16 @@ for (let i = 0; i < 40; i++) { try { await fetch(APP); break } catch { await sle
 const loja = `document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('sensores')`
 
 const nav = await abrir(null, { largura: 1366, altura: 900 })
+// o aviso "Nova versão disponível" do service worker cobre parte da tela: some antes de cada print
+const printTela = nav.print
+nav.print = async nome => { await nav.js(`document.querySelectorAll('.v-snackbar').forEach(e => e.remove()); true`); return printTela(nome) }
 try {
   await nav.send('Network.enable')
   await nav.send('Page.navigate', { url: APP + '/' })
   await nav.esperar(`!!document.querySelector('.v-application')`)
   await sleep(2500)
   verifica('A1', 'sem chave, o app pede a chave de aplicação', await nav.js(`document.body.innerText.includes('informe a chave de aplicação')`))
-  await nav.print('70-app-sem-chave')
+  await nav.print('90-app-sem-chave')
 
   // configurações: cola a chave e testa
   await nav.send('Page.navigate', { url: APP + '/settings' })
@@ -79,7 +83,7 @@ try {
   await nav.js(`[...document.querySelectorAll('button')].find(b => b.innerText.toLowerCase().includes('testar e salvar')).click(); true`)
   const aceita = await nav.esperar(`document.body.innerText.includes('Chave aceita')`)
   verifica('A2', 'a chave é aceita e o app diz quantos sensores ela lê', aceita, aceita ? await nav.js(`document.querySelector('.v-alert').innerText.trim()`) : '')
-  await nav.print('71-app-chave-aceita')
+  await nav.print('91-app-chave-aceita')
 
   // sensores
   await nav.send('Page.navigate', { url: APP + '/' })
@@ -110,7 +114,7 @@ try {
   verifica('A5', 'o banco local (IndexedDB) tem todas as leituras das últimas 24 h que o gateway informa', divergentes.length === 0,
     `${total.toLocaleString('pt-BR')} leituras guardadas; gateway: ${Object.values(esperado).reduce((a, b) => a + b, 0).toLocaleString('pt-BR')}${divergentes.length ? '; diverge em ' + divergentes.length : ''}`)
   await sleep(1500)
-  await nav.print('72-app-sensores')
+  await nav.print('92-app-sensores')
 
   // um sensor, com gráficos
   const valvula = await nav.js(`${loja}.sensores.find(s => s.name.startsWith('Valvula')).id`)
@@ -118,7 +122,7 @@ try {
   const graficos = await nav.esperar(`document.querySelectorAll('canvas').length === 3`, 20000)
   verifica('A6', 'a tela do sensor desenha um gráfico por grandeza (válvula: estado, vazão, pressão)', graficos, `${await nav.js(`document.querySelectorAll('canvas').length`)} gráficos`)
   await sleep(1500)
-  await nav.print('73-app-sensor-valvula')
+  await nav.print('93-app-sensor-valvula')
 
   // o service worker precisa estar no controle da página antes de cortar a rede
   await nav.send('Page.reload')
@@ -141,15 +145,18 @@ try {
   const offline = await nav.js(`({ online: navigator.onLine, sensores: ${loja}.sensores.length, aviso: document.body.innerText.includes('Sem conexão') })`)
   verifica('B1', 'sem rede, o app abre e mostra os sensores guardados, com o aviso "Sem conexão"', abriu && !offline.online && offline.sensores === sensores.length && offline.aviso,
     `online=${offline.online}, ${offline.sensores} sensores, aviso=${offline.aviso}`)
+  // os ícones são uma fonte (Material Design Icons); sem rede, ela precisa sair do cache do service worker
+  const icones = await nav.js(`document.fonts.ready.then(() => [...document.fonts].some(f => f.family.includes('Material Design Icons') && f.status === 'loaded'))`)
+  verifica('B4', 'sem rede, os ícones continuam aparecendo (a fonte de ícones sai do cache)', icones)
   await sleep(1500)
-  await nav.print('74-app-sem-conexao')
+  await nav.print('94-app-sem-conexao')
 
   const nivel = await nav.js(`${loja}.sensores.find(s => s.name.startsWith('Medidor_Nivel')).id`)
   await nav.js(`document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/sensor/${nivel}'); true`)
   const graficosOffline = await nav.esperar(`document.querySelectorAll('canvas').length === 3`, 20000)
   verifica('B2', 'sem rede, os gráficos do reservatório do Pantanal saem do banco local', graficosOffline)
   await sleep(1500)
-  await nav.print('75-app-sem-conexao-reservatorio')
+  await nav.print('95-app-sem-conexao-reservatorio')
 
   // a rede volta
   await nav.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
@@ -160,7 +167,7 @@ try {
   await nav.send('Emulation.setDeviceMetricsOverride', { width: 412, height: 860, deviceScaleFactor: 2, mobile: true })
   await nav.js(`document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/'); true`)
   await sleep(2500)
-  await nav.print('76-app-celular')
+  await nav.print('96-app-celular')
   if (nav.erros.length) console.log('erros no navegador:', nav.erros.slice(0, 5))
 } finally {
   nav.fechar()
