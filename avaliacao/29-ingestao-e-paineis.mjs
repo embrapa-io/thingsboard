@@ -33,7 +33,7 @@ const SENSORES = [
   { nome: 'Medidor_Nivel_Reservatorio_Pantanal_02', bioma: 'pantanal', tipo: 'Medidor de nível', chaves: ['level', 'volume', 'flow'] },
   { nome: 'Valvula_Agua_Remota_Pantanal_01', bioma: 'pantanal', tipo: 'Válvula de água (atuador)', chaves: ['valveOpen', 'flow', 'pressure'] }
 ]
-const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkDevice === 'function'`
+const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkSelected === 'function'`
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`
 
 const resultados = []

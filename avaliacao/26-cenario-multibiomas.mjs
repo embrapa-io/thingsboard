@@ -19,7 +19,10 @@ const APLICAR = process.argv.includes('--aplicar')
 const CENARIO = [
   { email: 'pesquisador.cerrado@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Cerrado', unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
   { email: 'pesquisador.pampa@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pampa', unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },
-  { email: 'pesquisador.pantanal@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pantanal', unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal' }
+  { email: 'pesquisador.pantanal@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pantanal', unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal' },
+  // o analista de TI organiza o projeto (Architect no Embrapa I/O), mas não responde por nenhuma localidade:
+  // é usuário da Unidade, sem nenhum grupo, então não vê dados de campo no ThingsBoard
+  { email: 'analista.ti@embrapa.br', nome: 'Analista', sobrenome: 'de TI', unidade: 'Embrapa Gado de Corte', local: null }
 ]
 
 const resultados = []
@@ -34,8 +37,8 @@ const atributos = async assetId => Object.fromEntries(list(await T('GET', `/api/
 for (const p of CENARIO) {
   console.log(`\n# ${p.email} · ${p.unidade}`)
   const unidade = unidades.find(u => u.title === p.unidade)
-  const local = assets.find(a => a.name === p.local)
-  if (!unidade || !local) { verifica(`${p.email}:base`, false, `Unidade ou localidade não encontrada (${!!unidade}/${!!local})`); continue }
+  const local = p.local ? assets.find(a => a.name === p.local) : null
+  if (!unidade || (p.local && !local)) { verifica(`${p.email}:base`, false, `Unidade ou localidade não encontrada (${!!unidade}/${!!local})`); continue }
 
   // 1. a pessoa, usuária da Unidade
   let usuario = usuarios.find(u => u.email.toLowerCase() === p.email)
@@ -49,6 +52,15 @@ for (const p of CENARIO) {
       must(await call('POST', '/api/noauth/activate?sendActivationMail=false', null, { activateToken, password: crypto.randomBytes(18).toString('base64url') + 'aA1!' }), 'ativar ' + p.email)
     }
   } else console.log(`  já existe (${usuario.id.id})`)
+
+  // sem localidade: confere que a pessoa não está em nenhum grupo além do "All" da Unidade
+  if (!p.local) {
+    if (!usuario) continue
+    const ids = list(await T('GET', `/api/entityGroups/USER/${usuario.id.id}`)).map(g => g.id || g)
+    const nomes = (await Promise.all(ids.map(async id => (await T('GET', `/api/entityGroup/${id}`)).json))).filter(Boolean).map(g => g.name)
+    verifica(`${p.email}:sem-local`, nomes.every(n => n === 'All'), `usuária da ${p.unidade}, sem papel em localidade (grupos: ${nomes.join(', ') || 'nenhum'})`)
+    continue
+  }
 
   // 2. Responsável pelo campo experimental, pela regra
   const bruto = (await atributos(local.id.id)).laboratorioGrupos

@@ -2,10 +2,10 @@
 // "pecuaria-corte", pela interface do Embrapa I/O, com prints em relatorio-ponta-a-ponta/img/4*.png.
 //   A. o pesquisador do Pampa desvincula um sensor dele e vincula de novo;
 //   B. o pesquisador do Pampa não consegue desvincular um sensor do Cerrado (menu e API);
-//   C. o pesquisador do Cerrado, Architect do projeto, pode desvincular sensores das outras Unidades;
+//   C. o analista de TI, Architect do projeto, pode desvincular sensores de qualquer Unidade;
 //   D. um integrante da Equipe do Pantanal (só leitura no ThingsBoard) entra no projeto: o que ele pode fazer;
 //   E. o pesquisador do Pampa sai do projeto: ninguém que fica é Responsável pelos sensores dele, que saem do projeto;
-//   F. o Architect tira o pesquisador do Pantanal da equipe, havendo outro Responsável da Fazenda Nhumirim no projeto:
+//   F. o Architect (analista) tira o pesquisador do Pantanal da equipe, havendo outro Responsável da Fazenda Nhumirim no projeto:
 //      os vínculos passam para essa pessoa.
 // No fim, a equipe e os vínculos voltam ao estado do passo 3. Pode rodar de novo.
 //   node 28-situacoes.mjs
@@ -21,6 +21,7 @@ const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
 const CERRADO = 'pesquisador.cerrado@embrapa.br', PAMPA = 'pesquisador.pampa@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const INTEGRANTE = 'integrante.pantanal@embrapa.br'
+const ANALISTA = 'analista.ti@embrapa.br'  // Architect do projeto
 const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
 const CINCO_CRUZES = 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS'
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`
@@ -39,11 +40,11 @@ const api = async (email, method, path, body) => {
   return { status: r.status, json }
 }
 const vinculados = async email => { const r = await api(email, 'GET', `/iot/devices/linked/${UNIX}`); return r.status === 200 ? (Array.isArray(r.json) ? r.json : r.json.devices || []) : null }
-const equipe = async () => { const r = await api(CERRADO, 'GET', '/projects'); const p = (Array.isArray(r.json) ? r.json : []).find(x => x.unix === UNIX); return p ? p.team.map(m => ({ email: m.email, role: m.role })) : [] }
+const equipe = async () => { const r = await api(ANALISTA, 'GET', '/projects'); const p = (Array.isArray(r.json) ? r.json : []).find(x => x.unix === UNIX); return p ? p.team.map(m => ({ email: m.email, role: m.role })) : [] }
 const garantirNaEquipe = async (email, role = 'Developer') => {
   const t = await equipe()
   if (t.some(m => m.email === email)) return 200
-  return (await api(CERRADO, 'POST', '/team', { unix: UNIX, team: [...t, { email, role }] })).status
+  return (await api(ANALISTA, 'POST', '/team', { unix: UNIX, team: [...t, { email, role }] })).status
 }
 
 // Abre o diálogo "Dispositivos IoT" do projeto na aba indicada (0 Disponíveis, 1 Vinculados, 2 Painéis).
@@ -109,14 +110,14 @@ const clicarTexto = (nav, seletor, texto) => nav.js(`(() => { const el = [...doc
   } finally { nav.fechar() }
 }
 
-// --- C. o Architect (Cerrado) pode desvincular sensores das outras Unidades
+// --- C. o Architect (analista de TI) pode desvincular sensores de qualquer Unidade
 {
-  const nav = await abrir(CERRADO)
+  const nav = await abrir(ANALISTA)
   try {
     await nav.inicio(); await abrirIot(nav, 1)
     const itens = await abrirMenu(nav, 'Válvula de água remota do Pantanal 01')
     verifica('C1', 'Architect do projeto vê "Desvincular" em sensor do Pantanal (observação de governança)', (itens || []).includes('Desvincular'), (itens || []).join(' / '))
-    await nav.print('44-cerrado-architect-menu-sensor-do-pantanal')
+    await nav.print('44-analista-architect-menu-sensor-do-pantanal')
     await fecharMenu(nav)
   } finally { nav.fechar() }
 }
@@ -201,12 +202,12 @@ const SENSORES_PAMPA = ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sens
   const r = await api(PAMPA, 'GET', `/iot/devices/linked/${UNIX}`)
   verifica('E2', 'o pesquisador do Pampa perde o acesso aos dados do projeto', r.status === 403, `${r.status} ${r.json && r.json.code}`)
 
-  const nav2 = await abrir(CERRADO)
+  const nav2 = await abrir(ANALISTA)
   try {
     await nav2.inicio(); await abrirIot(nav2, 1)
     const restantes = await nav2.vm(IOT, `return vm.linked.map(d => d.name)`)
     verifica('E3', 'os sensores do Pampa saíram do projeto; os das outras Unidades continuam', !restantes.some(n => SENSORES_PAMPA.includes(n)) && restantes.length === 4, restantes.join(', '))
-    await nav2.print('49-cerrado-vinculados-depois-da-saida')
+    await nav2.print('49-analista-vinculados-depois-da-saida')
   } finally { nav2.fechar() }
 
   // volta ao estado do passo 3: o Pampa volta à equipe e vincula de novo os próprios sensores
@@ -229,7 +230,7 @@ const SENSORES_PAMPA = ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sens
   await sleep(31000)
   try {
     const time = await equipe()
-    const r = await api(CERRADO, 'POST', '/team', { unix: UNIX, team: time.filter(m => m.email !== PANTANAL) })
+    const r = await api(ANALISTA, 'POST', '/team', { unix: UNIX, team: time.filter(m => m.email !== PANTANAL) })
     const passou = ((r.json && r.json.devices && r.json.devices.transfer) || []).map(d => d.name + ' → ' + d.to)
     verifica('F1', 'ao tirar o pesquisador do Pantanal, os 2 vínculos dele passam para o outro Responsável da Fazenda Nhumirim no projeto',
       r.status === 200 && passou.length === 2 && passou.every(x => x.endsWith(INTEGRANTE)) && (r.json.devices.unlink || []).length === 0, passou.join(', ') || JSON.stringify(r.json))

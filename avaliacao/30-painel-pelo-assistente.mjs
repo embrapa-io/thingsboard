@@ -24,7 +24,7 @@ const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
 const SENSORES_PANTANAL = ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']
 // tipos de widget da lista fechada da rota de painéis; nenhum deles envia comando ao dispositivo
 const LEITURA = ['system.time_series_chart', 'system.cards.timeseries_table', 'system.cards.value_card', 'system.digital_gauges.gauge_justgage']
-const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkDevice === 'function'`
+const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkSelected === 'function'`
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`
 
 const resultados = []
@@ -52,7 +52,9 @@ const abrirIot = async (nav, aba) => {
 
 // --- o painel e quem o criou
 const registros = versoes()
-const criacao = registros.filter(v => v.action === 'create').at(-1)
+// o painel do passo 6 é o da Fazenda Nhumirim; outros painéis do pesquisador (como o da prova de conceito do
+// painel do projeto) não entram
+const criacao = registros.filter(v => v.action === 'create' && /Nhumirim/.test((v.spec && v.spec.title) || '')).at(-1)
 verifica('V1', 'há um painel criado pela rota do MCP em nome do pesquisador do Pantanal', !!criacao, criacao ? `"${criacao.spec && criacao.spec.title}" em ${criacao.created}` : 'nenhum registro')
 if (!criacao) process.exit(1)
 const id = criacao.dashboardId
