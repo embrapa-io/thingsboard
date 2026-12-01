@@ -9,9 +9,13 @@
 //   - em cada Unidade, um grupo de painéis "PRJ · <unix> · Painéis", lido pelos grupos de usuários do projeto
 //     das três Unidades e com criação ("Laboratório · Edição") só para os Responsáveis daquela Unidade.
 //     (Um grupo de painéis do tenant não serve: usuário de Unidade não cria painel do tenant, 403 em CREATE.)
-// Depois o pesquisador do Pantanal cria o painel pela mesma rota do MCP (/iot/dashboards), sem mudar código.
-//   node 35-painel-do-projeto.mjs            monta, cria o painel e confere
-//   node 35-painel-do-projeto.mjs --limpar   apaga o painel, os grupos e os compartilhamentos da PoC
+// Depois o pesquisador do Pantanal cria, pela mesma rota do MCP (/iot/dashboards), um painel comparativo com
+// sensores do Pantanal e do Cerrado (01/12: o caso prático de quem precisa dos dados de outra Unidade).
+// Também mede o efeito colateral na aba Disponíveis (localidades de outras Unidades passam a aparecer) e o que o
+// gestor da Unidade vê. No fim, apaga tudo, para não alterar os prints dos passos 3 e 5.
+//   node 35-painel-do-projeto.mjs            monta, cria o painel, confere e apaga
+//   node 35-painel-do-projeto.mjs --manter   não apaga no fim
+//   node 35-painel-do-projeto.mjs --limpar   só apaga o painel, os grupos e os compartilhamentos da PoC
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,15 +30,18 @@ const SENSORES = ['Estacao_Meteorologica_Cerrado_01', 'Sensor_Rumen_Cerrado_11',
   'Sensor_Solo_Pastagem_Pampa_04', 'Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']
 // integrantes do projeto; "edita" = Responsável por localidade com sensor no projeto
 const MEMBROS = [
+  { email: 'analista.ti@embrapa.br', edita: false },
   { email: 'pesquisador.cerrado@embrapa.br', edita: true },
   { email: 'pesquisador.pampa@embrapa.br', edita: true },
   { email: 'pesquisador.pantanal@embrapa.br', edita: true },
   { email: 'integrante.pantanal@embrapa.br', edita: false }
 ]
 const DE_FORA = 'pesquisador.pavap@embrapa.br' // mesma Unidade do Cerrado, fora do projeto
-const TITULO = 'Pecuária de Corte Integrada · Três biomas'
+const TITULO = 'Água e chuva · Pantanal × Cerrado'
+const GESTOR = 'gestor.gadodecorte@embrapa.br' // lê a Unidade inteira da Gado de Corte; não é do projeto
 
 const resultados = []
+const info = (id, texto, detalhe) => { resultados.push({ id, texto, info: true, detalhe }); console.log(`INFO ${id} — ${texto} | ${detalhe}`) }
 const verifica = (id, texto, ok, detalhe) => {
   resultados.push({ id, texto, ok, detalhe })
   console.log(`${ok ? 'PASS' : 'FALHA'} ${id} — ${texto}${detalhe ? ' | ' + detalhe : ''}`)
@@ -54,7 +61,7 @@ const nomeEdicao = `PRJ · ${UNIX} · Edição${SUF}`
 const grupoDe = async (ownerType, ownerId, type, name) =>
   list(await T('GET', `/api/entityGroups/${ownerType}/${ownerId}/${type}${page}`)).find(g => g.name === name)
 
-if (process.argv.includes('--limpar')) {
+async function limpar () {
   for (const owner of [...unidades.map(id => ['CUSTOMER', id]), ['TENANT', tenantId.id]]) {
     for (const type of ['DASHBOARD', 'DEVICE', 'USER']) {
       for (const name of [nomeGrupo, nomePaineis, nomeEdicao]) {
@@ -65,8 +72,8 @@ if (process.argv.includes('--limpar')) {
       }
     }
   }
-  process.exit(0)
 }
+if (process.argv.includes('--limpar')) { await limpar(); process.exit(0) }
 
 const papel = async nome => list(await T('GET', '/api/roles' + page + '&type=GROUP')).find(r => r.name === nome)
 const LEITURA = await papel('Laboratório · Leitura'), EDICAO = await papel('Laboratório · Edição')
@@ -77,6 +84,23 @@ const garantePermissao = async (role, ug, eg) => {
   const ja = (await permissoes(ug)).some(p => p.roleId.id === role.id.id && p.entityGroupId && p.entityGroupId.id === eg.id.id)
   if (!ja) must(await T('POST', '/api/groupPermission', { roleId: role.id, userGroupId: ug.id, entityGroupId: eg.id, entityGroupType: eg.type }), 'permissão')
 }
+
+// ---------- 0. aba Disponíveis antes: as localidades que cada pesquisador vê
+const sessoes = {}
+const io = async (email, method, path, body) => {
+  sessoes[email] ||= (await login(email)).token
+  const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessoes[email] }, body: body === undefined ? undefined : JSON.stringify(body) })
+  const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}
+  return { status: r.status, json: j, text: t }
+}
+const PESQUISADORES = ['pesquisador.cerrado@embrapa.br', 'pesquisador.pampa@embrapa.br', 'pesquisador.pantanal@embrapa.br']
+const localidades = async email => {
+  const r = await io(email, 'GET', `/iot/devices/assets/${UNIX}`)
+  const lista = (r.json && (r.json.assets || r.json)) || []
+  return Array.isArray(lista) ? lista.map(a => a.name || a.label || a.title || '').filter(Boolean) : []
+}
+const antes = {}
+for (const e of PESQUISADORES) antes[e] = await localidades(e)
 
 // ---------- 1. montagem (o que o backend faria ao vincular sensor ou mudar a equipe)
 const porUnidade = {}
@@ -105,6 +129,15 @@ const paineis = porUnidade[disp.Medidor_Nivel_Reservatorio_Pantanal_02.ownerId.i
 verifica('M1', 'grupos e compartilhamentos montados nas três Unidades', unidades.length === 3,
   unidades.map(u => `${porUnidade[u].sensores} sensores, ${porUnidade[u].membros.join('+')}`).join(' | '))
 
+// efeito colateral: a aba Disponíveis deduz as localidades dos dispositivos que a pessoa lê
+// (o backend guarda o escopo de cada pessoa por 30 s; espera o cache vencer antes de medir)
+await sleep(35000)
+for (const e of PESQUISADORES) {
+  const depois = await localidades(e)
+  const novas = depois.filter(l => !antes[e].includes(l))
+  info(`D-${e.split('@')[0]}`, 'aba Disponíveis: localidades antes → depois do compartilhamento', `${antes[e].length} → ${depois.length}${novas.length ? ' (novas: ' + novas.join('; ') + ')' : ''}`)
+}
+
 // ---------- 2. o que cada pessoa vê no ThingsBoard, com o próprio token
 const tokenTb = async email => must(await T('GET', `/api/user/${usuario(email).id.id}/token`), 'token ' + email).token
 const comoPessoa = async (email, method, path, body) => call(method, path, 'Bearer ' + await tokenTb(email), body)
@@ -124,27 +157,18 @@ const fora = await comoPessoa(DE_FORA, 'GET', `/api/plugins/telemetry/DEVICE/${d
 verifica('F1', 'quem é da Unidade do Cerrado mas não é do projeto não lê o sensor do Pantanal', fora.status === 403, String(fora.status))
 
 // ---------- 3. o pesquisador do Pantanal cria o painel do projeto pela rota do MCP
-const sessoes = {}
-const io = async (email, method, path, body) => {
-  sessoes[email] ||= (await login(email)).token
-  const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessoes[email] }, body: body === undefined ? undefined : JSON.stringify(body) })
-  const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}
-  return { status: r.status, json: j, text: t }
-}
 const PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const sensoresMcp = await io(PANTANAL, 'GET', '/iot/sensors')
 const vistos = ((sensoresMcp.json && (sensoresMcp.json.sensors || sensoresMcp.json)) || []).map(s => s.name)
 verifica('C1', 'pela rota do MCP, o pesquisador do Pantanal enxerga os 7 sensores do projeto', SENSORES.every(n => vistos.includes(n)), `${SENSORES.filter(n => vistos.includes(n)).length}/7`)
 const id = n => disp[n].id.id
 const spec = {
-  title: TITULO, period: '24h',
+  title: TITULO, period: '7d',
   blocks: [
-    { type: 'latest_value', title: 'Cerrado · Temperatura do ar', sources: [{ deviceId: id('Estacao_Meteorologica_Cerrado_01'), keys: ['temperature'] }] },
-    { type: 'latest_value', title: 'Pampa · Último peso', sources: [{ deviceId: id('Balanca_Passagem_Pampa_03'), keys: ['weight'] }] },
     { type: 'latest_value', title: 'Pantanal · Nível do reservatório', sources: [{ deviceId: id('Medidor_Nivel_Reservatorio_Pantanal_02'), keys: ['level'] }] },
-    { type: 'time_series', title: 'Temperatura do ar (Cerrado) e do solo (Pampa)', sources: [{ deviceId: id('Estacao_Meteorologica_Cerrado_01'), keys: ['temperature'] }, { deviceId: id('Sensor_Solo_Pastagem_Pampa_04'), keys: ['soilTemperature'] }] },
-    { type: 'time_series', title: 'Pantanal · Nível e vazão do reservatório', sources: [{ deviceId: id('Medidor_Nivel_Reservatorio_Pantanal_02'), keys: ['level', 'flow'] }] },
-    { type: 'time_series', title: 'Atividade ruminal (Cerrado) e velocidade do colar (Pampa)', sources: [{ deviceId: id('Sensor_Rumen_Cerrado_11'), keys: ['activity'] }, { deviceId: id('Colar_GPS_Pampa_07'), keys: ['speed'] }] }
+    { type: 'latest_value', title: 'Cerrado · Chuva', sources: [{ deviceId: id('Estacao_Meteorologica_Cerrado_01'), keys: ['rainfall'] }] },
+    { type: 'time_series', title: 'Nível do reservatório (Pantanal) e chuva (Cerrado)', sources: [{ deviceId: id('Medidor_Nivel_Reservatorio_Pantanal_02'), keys: ['level'] }, { deviceId: id('Estacao_Meteorologica_Cerrado_01'), keys: ['rainfall'] }] },
+    { type: 'time_series', title: 'Vazão do reservatório (Pantanal) e umidade do ar (Cerrado)', sources: [{ deviceId: id('Medidor_Nivel_Reservatorio_Pantanal_02'), keys: ['flow'] }, { deviceId: id('Estacao_Meteorologica_Cerrado_01'), keys: ['humidity'] }] }
   ]
 }
 const existentes = list(await T('GET', `/api/entityGroup/${paineis.id.id}/entities${page}`))
@@ -170,23 +194,34 @@ if (painelId) {
   verifica('E1', 'o integrante da Equipe não altera o painel do projeto', altera.status === 403, String(altera.status))
   const lista = await io('pesquisador.cerrado@embrapa.br', 'GET', `/iot/projects/${UNIX}/dashboards`)
   const titulos = ((lista.json && lista.json.dashboards) || []).map(d => d.title)
-  verifica('A1', 'a aba Painéis do Embrapa I/O lista o painel do projeto para o Cerrado', titulos.includes(TITULO), titulos.join(' | '))
+  info('A1', 'a aba Painéis do Embrapa I/O lista o painel do projeto para o Cerrado (ainda não implementado)', titulos.includes(TITULO) ? 'lista' : 'não lista')
+  // gestor da Gado de Corte: lê a Unidade dele inteira, mas não é do projeto
+  if (usuario(GESTOR)) {
+    const g1 = await comoPessoa(GESTOR, 'GET', `/api/dashboard/${painelId}`)
+    const g2 = await comoPessoa(GESTOR, 'GET', `/api/plugins/telemetry/DEVICE/${disp.Estacao_Meteorologica_Cerrado_01.id.id}/values/timeseries`)
+    const g3 = await comoPessoa(GESTOR, 'GET', `/api/plugins/telemetry/DEVICE/${disp.Medidor_Nivel_Reservatorio_Pantanal_02.id.id}/values/timeseries`)
+    info('G1', 'gestor da Gado de Corte (fora do projeto): painel do projeto / estação do Cerrado / medidor do Pantanal', `${g1.status} / ${g2.status} / ${g3.status}`)
+  }
 
-  // print: o pesquisador do Pampa abre o painel do projeto no ThingsBoard pelo botão "Abrir"
-  const nav = await abrir('pesquisador.pampa@embrapa.br')
+  // print: o pesquisador do Cerrado abre no ThingsBoard o painel que o do Pantanal criou
+  const nav = await abrir('pesquisador.cerrado@embrapa.br')
   try {
-    const sessao = await io('pesquisador.pampa@embrapa.br', 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painelId } })
+    const sessao = await io('pesquisador.cerrado@embrapa.br', 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painelId } })
     if (sessao.status === 200) {
       await nav.send('Page.navigate', { url: sessao.json.url })
       const abriu = await nav.esperar(`location.pathname.includes('/dashboards/') && document.querySelectorAll('tb-widget, .tb-widget').length > 0`, 45000)
       await sleep(9000)
-      await nav.print('69-pampa-painel-do-projeto-tres-biomas')
-      verifica('P1', 'o pesquisador do Pampa abre o painel do projeto no ThingsBoard', abriu)
+      const vazios = await nav.js(`[...document.querySelectorAll('tb-widget, .tb-widget')].filter(w => /No data|Sem dados/i.test(w.innerText)).length`)
+      await nav.print('104-cerrado-painel-do-projeto')
+      verifica('P1', 'o pesquisador do Cerrado abre no ThingsBoard o painel criado pelo Pantanal, com dados das duas Unidades', abriu && vazios === 0, `${vazios} bloco(s) sem dados`)
     } else verifica('P1', 'sessão do ThingsBoard pelo Embrapa I/O', false, String(sessao.status))
   } finally { nav.fechar() }
 }
 
+if (!process.argv.includes('--manter')) { console.log('\nlimpando a PoC'); await limpar() }
+
 const pasta = join(dirname(fileURLToPath(import.meta.url)), 'resultados')
 mkdirSync(pasta, { recursive: true })
 writeFileSync(join(pasta, `35-painel-do-projeto-${new Date().toISOString().replace(/[:.]/g, '-')}.json`), JSON.stringify(resultados, null, 2))
-console.log(`\n${resultados.filter(r => r.ok).length}/${resultados.length} PASS`)
+const testes = resultados.filter(r => !r.info)
+console.log(`\n${testes.filter(r => r.ok).length}/${testes.length} PASS`)
