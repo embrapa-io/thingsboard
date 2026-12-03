@@ -33,42 +33,25 @@ O `bootstrap.sh` é **idempotente**:
 ## Entrada web e prova de conceito de autorização
 
 O serviço `nginx` é a única porta web publicada pela Central (`PORT_WEB`). O
-ThingsBoard fica acessível apenas na rede Docker interna e o `auth-gateway` também
-não publica porta no host. MQTT, MQTTS e Edge RPC continuam nas portas próprias e
-não passam pela política web.
+ThingsBoard fica acessível apenas na rede Docker interna. MQTT, MQTTS e Edge RPC
+continuam nas portas próprias e não passam pela política web.
 
-O gateway encaminha login e renovação ao ThingsBoard e confirma o token na rota
-`/api/auth/user`. O que cada pessoa pode fazer é decidido pelo RBAC do próprio
-ThingsBoard (grupos e papéis por laboratório, ver [rbac/README.md](rbac/README.md)).
-Falhas da dependência negam por `503`. O gateway não registra credenciais nem tokens.
+Login, renovação e as APIs vão direto ao ThingsBoard, que decide o acesso pelo
+próprio RBAC (grupos e papéis por laboratório, ver [rbac/README.md](rbac/README.md)).
+O antigo `auth-gateway` (filtro pelo atributo `manager`) foi retirado em 2026-12.
 
-Com `TB_AUTH_GATEWAY_REQUIRE_MANAGER=true`, volta o filtro antigo: só devolve tokens
-quando o usuário possui o atributo de servidor `manager` com valor booleano real
-`true`; sem o atributo, com `false` ou com valor textual, a resposta é `403`.
+O nginx do host deve enviar `X-Real-IP $remote_addr` ao repassar para
+`127.0.0.1:${PORT_WEB}`: os limites de login e de conexões contam pelo IP real
+(`set_real_ip_from` em `nginx/nginx.conf`); sem o cabeçalho, todos dividem um só limite.
 
-Antes de subir a entrada web, crie no ThingsBoard uma credencial exclusiva e
-revogável para o gateway, com permissão suficiente para consultar atributos de
-usuários, e defina somente no `.env` (nunca no navegador):
-
-```dotenv
-TB_AUTH_GATEWAY_TOKEN=<token-interno-do-auth-gateway>
-```
-
-O valor não deve ser reutilizado pelo backend ou por um usuário humano. Ele só é
-usado com `TB_AUTH_GATEWAY_REQUIRE_MANAGER=true`; nesse modo, sem a variável, o
-gateway permanece em falha fechada e os logins retornam `503`.
-
-Valide a configuração e os testes do gateway antes de recriar a stack:
+Valide a configuração antes de recriar a stack:
 
 ```sh
-cd auth-gateway
-npm test
-cd ..
 node --test nginx/test/embrapa-access-denied.test.js
 docker compose config -q
 ```
 
-Quando o gateway nega o login com `403`, o Nginx injeta uma customização pequena
+Quando o ThingsBoard nega o acesso com `403`, o Nginx injeta uma customização pequena
 no frontend oficial do ThingsBoard. O diálogo resultante mostra o título
 `Acesso negado`, explica que o usuário não possui acesso e oferece somente o
 botão `Ok`. Esse botão fecha o aviso sem executar logout ou uma nova tentativa
@@ -157,22 +140,21 @@ simulador de devices publica; o PROXY protocol fica desligado, o log vai para
 `docker-compose.override.yml`.
 
 A entrada web também muda em desenvolvimento. As pessoas entram direto no
-ThingsBoard, com login e RBAC nativos, em `http://127.0.0.1:9095`. O `nginx` e o
-`auth-gateway` ficam no profile `nginx-completo` e não sobem por padrão. No lugar
-deles sobe o `telemetry-proxy` (`nginx/telemetry-proxy.conf`), que atende só as
+ThingsBoard, com login e RBAC nativos, em `http://127.0.0.1:9095`. O `nginx` fica
+no profile `nginx-completo` e não sobe por padrão. No lugar dele sobe o `telemetry-proxy` (`nginx/telemetry-proxy.conf`), que atende só as
 rotas `/applications` em `127.0.0.1:${PORT_WEB}` e responde pelo nome `tb-web` na
 rede `io_thingsboard`. Sem ele, para a chave da aba Aplicações
 (`APPLICATIONS_PUBLIC_URL`): leitura e comandos. As rotas são as mesmas de
 `conf.d/thingsboard.conf`: ao mudar uma, mude a outra. A única diferença é o
-limite de requisições, contado por `Authorization` e `X-API-Key` juntos (no
-`nginx.conf` de produção, só por `Authorization`).
+limite de requisições, contado por `Authorization` e `X-API-Key` juntos, igual ao
+`nginx.conf` de produção.
 
 Para voltar ao nginx completo em desenvolvimento (os dois usam a mesma porta e o
 mesmo nome `tb-web`, então não ligue os dois juntos):
 
 ```sh
 docker compose stop telemetry-proxy
-docker compose --profile nginx-completo up -d nginx auth-gateway
+docker compose --profile nginx-completo up -d nginx
 ```
 
 ## Certificados MQTTS para desenvolvimento

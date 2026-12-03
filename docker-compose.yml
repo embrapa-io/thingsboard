@@ -64,7 +64,7 @@ services:
     #                                         8883 (TLS) e encaminha para cá com PROXY protocol
     #   0.0.0.0:${PORT_EDGE_RPC} gRPC       — sincronização dos ThingsBoard Edge das Unidades
     # A UI/REST (8080) não é publicada: só o serviço nginx desta stack chega a ela,
-    # passando pelo auth-gateway e pelo telemetry-gateway. O nginx do host encaminha
+    # passando pelo telemetry-gateway. O nginx do host encaminha
     # o 443 para 127.0.0.1:${PORT_WEB}, que é o nginx desta stack.
     # Ver README ("Portas e transportes") e nginx/mqtt-stream.conf.
     # CoAP (5683-5688/udp) foi removido em set/2026: sem uso na plataforma e
@@ -124,31 +124,6 @@ services:
       options:
         tag: thingsboard
 
-  auth-gateway:
-    build:
-      context: ./auth-gateway
-    restart: unless-stopped
-    depends_on:
-      thingsboard:
-        condition: service_started
-    environment:
-      PORT: "3000"
-      TB_URL: "${TB_AUTH_GATEWAY_URL:-http://thingsboard:8080}"
-      TB_GATEWAY_TOKEN: "${TB_AUTH_GATEWAY_TOKEN:-}"
-      TB_REQUEST_TIMEOUT_MS: "${TB_AUTH_GATEWAY_TIMEOUT_MS:-3000}"
-      AUTH_GATEWAY_MAX_BODY_BYTES: "${TB_AUTH_GATEWAY_MAX_BODY_BYTES:-32768}"
-      AUTH_GATEWAY_REQUIRE_MANAGER: "${TB_AUTH_GATEWAY_REQUIRE_MANAGER:-false}"
-    expose:
-      - "3000"
-    networks:
-      - io
-    healthcheck:
-      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
-
   telemetry-gateway:
     build:
       context: ./telemetry-gateway
@@ -184,8 +159,6 @@ services:
     depends_on:
       thingsboard:
         condition: service_started
-      auth-gateway:
-        condition: service_healthy
       telemetry-gateway:
         condition: service_healthy
     # Única entrada web da stack, só em loopback: o nginx do host encaminha o 443 para cá.
