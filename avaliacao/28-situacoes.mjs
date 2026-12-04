@@ -19,7 +19,7 @@ import { T, call, must, list, page } from '../rbac/lib.mjs'
 
 const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
-const CERRADO = 'pesquisador.cerrado@embrapa.br', PAMPA = 'pesquisador.pampa@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
+const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const INTEGRANTE = 'integrante.pantanal@embrapa.br'
 const ANALISTA = 'analista.ti@embrapa.br'  // Architect do projeto
 const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'

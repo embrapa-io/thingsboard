@@ -28,7 +28,7 @@ const FUSO = 'America/Campo_Grande'
 const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
 const MODELO = 'Fazenda Nhumirim · Telemetria das últimas 24 h'
 const PANTANAL = 'pesquisador.pantanal@embrapa.br'
-const OUTROS = ['pesquisador.cerrado@embrapa.br', 'pesquisador.pampa@embrapa.br', 'integrante.pantanal@embrapa.br']
+const OUTROS = ['pesquisador.gadodecorte@embrapa.br', 'pesquisador.pecuariasul@embrapa.br', 'integrante.pantanal@embrapa.br']
 const SENSORES = [
   { nome: 'Medidor_Nivel_Reservatorio_Pantanal_02', titulo: 'Medidor de nível do reservatório', chaves: ['level', 'volume', 'flow'] },
   { nome: 'Valvula_Agua_Remota_Pantanal_01', titulo: 'Válvula de água remota', chaves: ['valveOpen', 'flow', 'pressure'] }
@@ -105,11 +105,11 @@ verifica('R3', 'o modelo fica na Embrapa Pantanal, não no tenant', modelo.owner
 const visiveis = list(await pantanal.tb('GET', '/api/reportTemplateInfos/all?pageSize=100&page=0')).map(m => m.name)
 verifica('R4', 'ele não vê os modelos da equipe técnica (tenant)', !visiveis.includes('testecsv') && !visiveis.includes('teste'), visiveis.join(' | '))
 
-// sensor de outra Unidade no modelo
-const alheio = await pantanal.tb('POST', '/api/reportTemplate', { name: 'Teste: sensor de outra Unidade', format: 'CSV', type: 'REPORT', configuration: configuracao([componente(idDe('Estacao_Meteorologica_Cerrado_01'), 'Estação do Cerrado', ['temperature'])]) })
+// sensor de outra Unidade, fora do projeto, no modelo (os do projeto ele lê pelo painel do projeto, passo 5.C)
+const alheio = await pantanal.tb('POST', '/api/reportTemplate', { name: 'Teste: sensor de outra Unidade', format: 'CSV', type: 'REPORT', configuration: configuracao([componente(idDe('Sensor_Temperatura_Umidade_PAVAP_01'), 'Sensor do PAVAP (Gado de Corte)', ['temperature'])]) })
 let vazou = false
 if (alheio.status === 200) {
-  // salvou: o relatório gerado não pode trazer dados do Cerrado
+  // salvou: o relatório gerado não pode trazer dados do sensor do PAVAP
   await pantanal.tb('POST', '/api/v2/report/request', { reportTemplateId: alheio.json.id, userId: pantanal.id, timezone: FUSO, makePublic: false })
   await sleep(15000)
   const r = list(await pantanal.tb('GET', '/api/v2/reportInfos/all?pageSize=20&page=0&sortProperty=createdTime&sortOrder=DESC')).find(x => x.templateId && x.templateId.id === alheio.json.id.id)
@@ -120,7 +120,7 @@ if (alheio.status === 200) {
   }
   await pantanal.tb('DELETE', `/api/reportTemplate/${alheio.json.id.id}`)
 }
-verifica('R5', 'um modelo com sensor de outra Unidade não traz dados dela', alheio.status !== 200 || !vazou, alheio.status === 200 ? `modelo aceito; dados do Cerrado no CSV: ${vazou}` : `modelo recusado (${alheio.status})`)
+verifica('R5', 'um modelo com sensor de outra Unidade, fora do projeto, não traz dados dele', alheio.status !== 200 || !vazou, alheio.status === 200 ? `modelo aceito; dados do PAVAP no CSV: ${vazou}` : `modelo recusado (${alheio.status})`)
 
 // gera o relatório sob demanda
 const antes = Date.now()

@@ -31,8 +31,8 @@ const SENSORES = ['Estacao_Meteorologica_Cerrado_01', 'Sensor_Rumen_Cerrado_11',
 // integrantes do projeto; "edita" = Responsável por localidade com sensor no projeto
 const MEMBROS = [
   { email: 'analista.ti@embrapa.br', edita: false },
-  { email: 'pesquisador.cerrado@embrapa.br', edita: true },
-  { email: 'pesquisador.pampa@embrapa.br', edita: true },
+  { email: 'pesquisador.gadodecorte@embrapa.br', edita: true },
+  { email: 'pesquisador.pecuariasul@embrapa.br', edita: true },
   { email: 'pesquisador.pantanal@embrapa.br', edita: true },
   { email: 'integrante.pantanal@embrapa.br', edita: false }
 ]
@@ -93,7 +93,7 @@ const io = async (email, method, path, body) => {
   const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}
   return { status: r.status, json: j, text: t }
 }
-const PESQUISADORES = ['pesquisador.cerrado@embrapa.br', 'pesquisador.pampa@embrapa.br', 'pesquisador.pantanal@embrapa.br']
+const PESQUISADORES = ['pesquisador.gadodecorte@embrapa.br', 'pesquisador.pecuariasul@embrapa.br', 'pesquisador.pantanal@embrapa.br']
 const localidades = async email => {
   const r = await io(email, 'GET', `/iot/devices/assets/${UNIX}`)
   const lista = (r.json && (r.json.assets || r.json)) || []
@@ -151,7 +151,7 @@ for (const m of MEMBROS) {
   verifica(`L-${nome}`, `${nome} lê no ThingsBoard a última telemetria dos 7 sensores do projeto`, leu.length === 7, `${leu.length}/7`)
 }
 const valvula = disp.Valvula_Agua_Remota_Pantanal_01.id.id
-const rpc = await comoPessoa('pesquisador.cerrado@embrapa.br', 'POST', `/api/plugins/rpc/twoway/${valvula}`, { method: 'getState', params: {}, timeout: 3000 })
+const rpc = await comoPessoa('pesquisador.gadodecorte@embrapa.br', 'POST', `/api/plugins/rpc/twoway/${valvula}`, { method: 'getState', params: {}, timeout: 3000 })
 verifica('R1', 'o pesquisador do Cerrado não comanda a válvula do Pantanal pelo compartilhamento', rpc.status === 403, String(rpc.status))
 const fora = await comoPessoa(DE_FORA, 'GET', `/api/plugins/telemetry/DEVICE/${disp.Medidor_Nivel_Reservatorio_Pantanal_02.id.id}/values/timeseries`)
 verifica('F1', 'quem é da Unidade do Cerrado mas não é do projeto não lê o sensor do Pantanal', fora.status === 403, String(fora.status))
@@ -192,7 +192,7 @@ if (painelId) {
   verifica('V-fora', 'quem não é do projeto não abre o painel', naoVe.status === 403, String(naoVe.status))
   const altera = await io('integrante.pantanal@embrapa.br', 'PUT', `/iot/dashboards/${painelId}`, { spec: { ...spec, title: spec.title + ' (alterado)' }, dryRun: true })
   verifica('E1', 'o integrante da Equipe não altera o painel do projeto', altera.status === 403, String(altera.status))
-  const lista = await io('pesquisador.cerrado@embrapa.br', 'GET', `/iot/projects/${UNIX}/dashboards`)
+  const lista = await io('pesquisador.gadodecorte@embrapa.br', 'GET', `/iot/projects/${UNIX}/dashboards`)
   const titulos = ((lista.json && lista.json.dashboards) || []).map(d => d.title)
   info('A1', 'a aba Painéis do Embrapa I/O lista o painel do projeto para o Cerrado (ainda não implementado)', titulos.includes(TITULO) ? 'lista' : 'não lista')
   // gestor da Gado de Corte: lê a Unidade dele inteira, mas não é do projeto
@@ -204,9 +204,9 @@ if (painelId) {
   }
 
   // print: o pesquisador do Cerrado abre no ThingsBoard o painel que o do Pantanal criou
-  const nav = await abrir('pesquisador.cerrado@embrapa.br')
+  const nav = await abrir('pesquisador.gadodecorte@embrapa.br')
   try {
-    const sessao = await io('pesquisador.cerrado@embrapa.br', 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painelId } })
+    const sessao = await io('pesquisador.gadodecorte@embrapa.br', 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painelId } })
     if (sessao.status === 200) {
       await nav.send('Page.navigate', { url: sessao.json.url })
       const abriu = await nav.esperar(`location.pathname.includes('/dashboards/') && document.querySelectorAll('tb-widget, .tb-widget').length > 0`, 45000)

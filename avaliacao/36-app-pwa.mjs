@@ -72,7 +72,7 @@ try {
   await nav.send('Page.navigate', { url: APP + '/' })
   await nav.esperar(`!!document.querySelector('.v-application')`)
   await sleep(2500)
-  verifica('A1', 'sem chave, o app pede a chave de aplicação', await nav.js(`document.body.innerText.includes('informe a chave de aplicação')`))
+  verifica('A1', 'sem chave, o app pede a chave de aplicação', await nav.js(`document.body.innerText.includes('a partir de uma chave de aplicação do projeto')`))
   await nav.print('90-app-sem-chave')
 
   // configurações: cola a chave e testa

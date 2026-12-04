@@ -18,7 +18,7 @@ import { T, list, page } from '../rbac/lib.mjs'
 
 const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
-const CERRADO = 'pesquisador.cerrado@embrapa.br', PAMPA = 'pesquisador.pampa@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
+const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const INTEGRANTE = 'integrante.pantanal@embrapa.br'
 const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
 const SENSORES_PANTANAL = ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']

@@ -98,7 +98,7 @@ try {
 
   // 7 dias
   await nav.js(`[...document.querySelectorAll('.v-btn')].find(b => b.textContent.trim() === '7 dias').click(); true`); await sleep(1500)
-  verifica('P1', 'o seletor de período muda para 7 dias', await nav.js(`document.querySelector('.v-main').innerText.includes('nos últimos 7 dias')`))
+  verifica('P1', 'o seletor de período muda para 7 dias', await nav.js(`document.querySelector('.v-main').innerText.replace(/\\u00a0/g, ' ').includes('nos últimos 7 dias')`))
 
   // celular
   await nav.send('Emulation.setDeviceMetricsOverride', { width: 412, height: 860, deviceScaleFactor: 2, mobile: true })

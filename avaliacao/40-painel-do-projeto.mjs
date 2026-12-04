@@ -23,8 +23,8 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const API = 'http://localhost:8090'
 const UNIX = 'pecuaria-corte'
 const ANALISTA = 'analista.ti@embrapa.br'
-const CERRADO = 'pesquisador.cerrado@embrapa.br'
-const PAMPA = 'pesquisador.pampa@embrapa.br'
+const CERRADO = 'pesquisador.gadodecorte@embrapa.br'
+const PAMPA = 'pesquisador.pecuariasul@embrapa.br'
 const PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const VISITANTE = 'pesquisador.pavap@embrapa.br' // Gado de Corte, fora do projeto; entra e sai da equipe no passo 6
 const TITULO = 'Água e chuva · Pantanal × Cerrado (teste 40)'
@@ -72,7 +72,10 @@ try {
   // ---------- 1. sincronização
   const s = await sincronizar()
   const unidades = (s.json && s.json.units) || []
-  verifica('S1', 'a sincronização monta os grupos do projeto nas três Unidades', s.status === 200 && unidades.length === 3,
+  // as três Unidades com sensor e a Embrapa Sede, do analista de TI (só integrante, sem sensor)
+  const sede = unidades.find(u => u.unit === 'Embrapa Sede')
+  verifica('S1', 'a sincronização monta os grupos do projeto nas três Unidades com sensor e na Embrapa Sede, do analista',
+    s.status === 200 && unidades.length === 4 && unidades.filter(u => u.devices > 0).length === 3 && !!sede && sede.devices === 0 && sede.members === 1,
     unidades.map(u => `${u.unit}: ${u.devices} sensores, ${u.members} integrantes, ${u.editors} na Edição`).join(' | '))
   const editores = unidades.reduce((a, u) => a + u.editors, 0)
   verifica('S2', 'na Edição entram só os Responsáveis (os três pesquisadores; o analista não)', editores === 3, String(editores))

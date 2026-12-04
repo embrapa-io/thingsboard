@@ -1,6 +1,6 @@
 // Navegador automático para os prints do relatório de ponta a ponta: Edge headless controlado por CDP,
 // com a sessão do Embrapa I/O de uma pessoa (login pelo código do Mailpit, via _login.mjs).
-//   const nav = await abrir('pesquisador.cerrado@embrapa.br'); await nav.inicio(); await nav.print('01-...'); nav.fechar()
+//   const nav = await abrir('pesquisador.gadodecorte@embrapa.br'); await nav.inicio(); await nav.print('01-...'); nav.fechar()
 // Com email null, abre sem sessão nenhuma (um tablet ou TV que só recebe um link).
 import { writeFileSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -21,7 +21,8 @@ export async function abrir (email, { largura = 1366, altura = 900 } = {}) {
   const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     ['--headless=new', '--disable-gpu', `--window-size=${largura},${altura}`, `--remote-debugging-port=${porta}`,
       `--user-data-dir=${mkdtempSync(join(tmpdir(), 'edge-relatorio-'))}`, 'about:blank'], { stdio: 'ignore' })
-  for (let i = 0; i < 40; i++) { try { await (await fetch(`http://127.0.0.1:${porta}/json/version`)).json(); break } catch { await sleep(250) } }
+  let versao = null
+  for (let i = 0; i < 40; i++) { try { versao = await (await fetch(`http://127.0.0.1:${porta}/json/version`)).json(); break } catch { await sleep(250) } }
   const alvo = await (await fetch(`http://127.0.0.1:${porta}/json/new?about:blank`, { method: 'PUT' })).json()
   const ws = new WebSocket(alvo.webSocketDebuggerUrl)
   await new Promise(r => ws.addEventListener('open', r, { once: true }))
@@ -69,6 +70,14 @@ export async function abrir (email, { largura = 1366, altura = 900 } = {}) {
       writeFileSync(arquivo, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'))
       return arquivo
     },
-    fechar () { try { ws.close() } catch {} ; edge.kill() }
+    // no Windows o processo aberto pelo spawn sai logo e o navegador segue em outro: matar o spawn não fecha
+    // nada (sobravam centenas de Edge, e o próximo teste se ligava a um deles na mesma porta). Fecha pelo CDP.
+    fechar () {
+      try { ws.close() } catch {}
+      if (!versao) return edge.kill()
+      const browser = new WebSocket(versao.webSocketDebuggerUrl)
+      browser.addEventListener('open', () => browser.send(JSON.stringify({ id: 1, method: 'Browser.close' })), { once: true })
+      browser.addEventListener('error', () => {}, { once: true })
+    }
   }
 }

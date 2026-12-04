@@ -17,12 +17,12 @@ import { T, call, must, list, page, sleep } from '../rbac/lib.mjs'
 
 const APLICAR = process.argv.includes('--aplicar')
 const CENARIO = [
-  { email: 'pesquisador.cerrado@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Cerrado', unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
-  { email: 'pesquisador.pampa@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pampa', unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },
+  { email: 'pesquisador.gadodecorte@embrapa.br', nome: 'Pesquisador', sobrenome: 'da Gado de Corte', unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
+  { email: 'pesquisador.pecuariasul@embrapa.br', nome: 'Pesquisador', sobrenome: 'da Pecuária Sul', unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },
   { email: 'pesquisador.pantanal@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pantanal', unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal' },
   // o analista de TI organiza o projeto (Architect no Embrapa I/O), mas não responde por nenhuma localidade:
-  // é usuário da Unidade, sem nenhum grupo, então não vê dados de campo no ThingsBoard
-  { email: 'analista.ti@embrapa.br', nome: 'Analista', sobrenome: 'de TI', unidade: 'Embrapa Gado de Corte', local: null }
+  // é usuário da Embrapa Sede (Unidade central, sem localidade), sem nenhum grupo
+  { email: 'analista.ti@embrapa.br', nome: 'Analista', sobrenome: 'de TI', unidade: 'Embrapa Sede', local: null }
 ]
 
 const resultados = []
@@ -30,6 +30,11 @@ const verifica = (id, ok, texto) => { resultados.push({ id, ok, texto }); consol
 const passo = texto => console.log(`${APLICAR ? '→' : '[simulação]'} ${texto}`)
 
 const unidades = list(await T('GET', `/api/customers${page}`))
+// a Embrapa Sede (Unidade central) não tem localidade: só abriga o analista de TI
+if (!unidades.some(u => u.title === 'Embrapa Sede')) {
+  passo('criar a Unidade Embrapa Sede')
+  if (APLICAR) unidades.push(must(await T('POST', '/api/customer', { title: 'Embrapa Sede' }), 'criar Embrapa Sede'))
+}
 const assets = list(await T('GET', `/api/assetInfos/all${page}&includeCustomers=true`))
 const usuarios = (await Promise.all(unidades.map(async u => list(await T('GET', `/api/customer/${u.id.id}/users${page}`))))).flat()
 const atributos = async assetId => Object.fromEntries(list(await T('GET', `/api/plugins/telemetry/ASSET/${assetId}/values/attributes/SERVER_SCOPE`)).map(a => [a.key, a.value]))
@@ -42,6 +47,11 @@ for (const p of CENARIO) {
 
   // 1. a pessoa, usuária da Unidade
   let usuario = usuarios.find(u => u.email.toLowerCase() === p.email)
+  // conta sem localidade em outra Unidade (o analista, que era da Gado de Corte): apaga e cria na Unidade certa
+  if (usuario && usuario.customerId.id !== unidade.id.id && !p.local) {
+    passo(`mover ${p.email} para a ${p.unidade} (apaga a conta antiga, sem grupos)`)
+    if (APLICAR) { must(await T('DELETE', `/api/user/${usuario.id.id}`), 'apagar ' + p.email); usuario = null }
+  }
   if (usuario && usuario.customerId.id !== unidade.id.id) { verifica(`${p.email}:unidade`, false, 'a conta existe, mas em outra Unidade'); continue }
   if (!usuario) {
     passo(`criar ${p.email} como usuária da ${p.unidade} e ativar a conta`)

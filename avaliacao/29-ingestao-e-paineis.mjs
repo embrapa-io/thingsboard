@@ -17,7 +17,7 @@ import { T, list, page } from '../rbac/lib.mjs'
 
 const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
-const CERRADO = 'pesquisador.cerrado@embrapa.br', PAMPA = 'pesquisador.pampa@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
+const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const LOCAL = {
   cerrado: { unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
   pampa: { unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },

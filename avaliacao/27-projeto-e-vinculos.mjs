@@ -20,8 +20,8 @@ const ANALISTA = 'analista.ti@embrapa.br'
 const API = 'http://localhost:8090'
 const REFAZER = process.argv.includes('--refazer')
 const PESQUISADORES = [
-  { bioma: 'cerrado', email: 'pesquisador.cerrado@embrapa.br', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS', sensores: ['Estacao_Meteorologica_Cerrado_01', 'Sensor_Rumen_Cerrado_11'] },
-  { bioma: 'pampa', email: 'pesquisador.pampa@embrapa.br', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS', sensores: ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sensor_Solo_Pastagem_Pampa_04'] },
+  { bioma: 'cerrado', email: 'pesquisador.gadodecorte@embrapa.br', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS', sensores: ['Estacao_Meteorologica_Cerrado_01', 'Sensor_Rumen_Cerrado_11'] },
+  { bioma: 'pampa', email: 'pesquisador.pecuariasul@embrapa.br', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS', sensores: ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sensor_Solo_Pastagem_Pampa_04'] },
   { bioma: 'pantanal', email: 'pesquisador.pantanal@embrapa.br', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal', sensores: ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01'] }
 ]
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`
