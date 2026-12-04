@@ -140,7 +140,9 @@ const clicarTexto = (nav, seletor, texto) => nav.js(`(() => { const el = [...doc
 
   const sensoresDele = (await (await fetch(API + '/iot/sensors', { headers: { Authorization: 'Bearer ' + await tokenDe(INTEGRANTE) } })).json())
   const nomes = (sensoresDele.sensors || []).map(s => s.name)
-  verifica('D1', 'integrante enxerga no ThingsBoard só os sensores da Fazenda Nhumirim', nomes.length === 2 && nomes.every(n => /Pantanal/.test(n)), nomes.join(', '))
+  // painel do projeto: entrar no projeto dá leitura aos sensores vinculados a ele, de todas as Unidades
+  const doProjeto = (await (await fetch(API + '/iot/devices/linked/' + UNIX, { headers: { Authorization: 'Bearer ' + await tokenDe(INTEGRANTE) } })).json()).map(d => d.name)
+  verifica('D1', 'integrante, como membro do projeto, lê no ThingsBoard os sensores vinculados ao projeto, e só eles', nomes.length === doProjeto.length && doProjeto.every(n => nomes.includes(n)), nomes.join(', '))
 
   const nav = await abrir(INTEGRANTE)
   try {

@@ -161,6 +161,17 @@ try {
     await sleep(1500)
     await nav.print('105-cerrado-aba-paineis-com-painel-do-projeto')
     verifica('V1', 'a aba Painéis mostra a etiqueta "Projeto" (print 105)', listou)
+
+    // print 104: o pesquisador do Cerrado abre no ThingsBoard o painel do projeto que o do Pantanal criou
+    const sessao = await io(CERRADO, 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painelId } })
+    if (sessao.status === 200) {
+      await nav.send('Page.navigate', { url: sessao.json.url })
+      const abriu = await nav.esperar(`location.pathname.includes('/dashboards/') && document.querySelectorAll('tb-widget, .tb-widget').length > 0`, 45000)
+      await sleep(9000)
+      const vazios = await nav.js(`[...document.querySelectorAll('tb-widget, .tb-widget')].filter(w => /No data|Sem dados/i.test(w.innerText)).length`)
+      await nav.print('104-cerrado-painel-do-projeto')
+      verifica('V2', 'o pesquisador do Cerrado abre no ThingsBoard o painel do projeto, com dados das duas Unidades (print 104)', abriu && vazios === 0, `${vazios} bloco(s) sem dados`)
+    } else verifica('V2', 'sessão do ThingsBoard pelo Embrapa I/O', false, String(sessao.status))
   } finally { nav.fechar() }
 } finally {
   const atual = await equipe()

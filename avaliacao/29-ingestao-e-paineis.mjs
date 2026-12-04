@@ -28,7 +28,7 @@ const SENSORES = [
   { nome: 'Estacao_Meteorologica_Cerrado_01', bioma: 'cerrado', tipo: 'Estação meteorológica', chaves: ['temperature', 'humidity', 'rainfall', 'windSpeed', 'atmosphericPressure'] },
   { nome: 'Sensor_Rumen_Cerrado_11', bioma: 'cerrado', tipo: 'Sensor ruminal', chaves: ['rumenTemperature', 'activity', 'battery'] },
   { nome: 'Colar_GPS_Pampa_07', bioma: 'pampa', tipo: 'Colar GPS', chaves: ['latitude', 'longitude', 'speed', 'battery'] },
-  { nome: 'Balanca_Passagem_Pampa_03', bioma: 'pampa', tipo: 'Balança de passagem', chaves: ['weight', 'animalCount', 'battery'] },
+  { nome: 'Balanca_Passagem_Pampa_03', bioma: 'pampa', tipo: 'Balança de passagem', chaves: ['animalCount', 'weight', 'battery'] }, // animalCount vai a cada minuto; weight só quando um animal passa
   { nome: 'Sensor_Solo_Pastagem_Pampa_04', bioma: 'pampa', tipo: 'Sensor de solo', chaves: ['soilMoisture', 'soilTemperature', 'conductivity'] },
   { nome: 'Medidor_Nivel_Reservatorio_Pantanal_02', bioma: 'pantanal', tipo: 'Medidor de nível', chaves: ['level', 'volume', 'flow'] },
   { nome: 'Valvula_Agua_Remota_Pantanal_01', bioma: 'pantanal', tipo: 'Válvula de água (atuador)', chaves: ['valveOpen', 'flow', 'pressure'] }
