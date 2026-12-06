@@ -1,3 +1,5 @@
+// OBSOLETO: o painel do projeto foi retirado em 06/12/2026 (ADR 0002 do backend) e este teste falha no código atual.
+// Fica como evidência do que foi testado (28/28 em 04/12), citado no ADR 0001.
 // Painel do projeto, implementado (branch painel-do-projeto no backend, no dashboard e no MCP).
 // O Embrapa I/O mantém no ThingsBoard, em cada Unidade do projeto, os grupos "Projeto · <unix>" (dispositivos,
 // integrantes, Edição e Painéis) e os compartilhamentos de leitura entre as Unidades (helper/iotProjectShare.js).
