@@ -104,7 +104,7 @@ try {
   const promovido = await api(ANALISTA, 'POST', '/team', { unix: UNIX, team: timeOriginal.map(m => m.email === PANTANAL ? { ...m, role: 'Maintainer' } : m) })
   verifica('B0', 'o analista dá ao Pantanal o papel de Architect, temporariamente', promovido.status === 200, String(promovido.status))
 
-  const b = await api(PANTANAL, 'POST', '/iot/apps/' + UNIX, { name: 'Controle do bebedouro (Pantanal)', description: 'teste 33', devices: [id(valvula), id(nivel)] })
+  const b = await api(PANTANAL, 'POST', '/iot/apps/' + UNIX, { name: 'Controle do bebedouro (Pantanal)', description: 'teste 33', access: 'command', devices: [id(valvula), id(nivel)] })
   if (b.status === 201) criadas.push({ id: b.json.app.id })
   verifica('B1', 'o Pantanal cria a aplicação', b.status === 201, String(b.status))
   verifica('B2', 'a chave do Pantanal comanda a válvula', b.json && b.json.app.commandDevices.includes(id(valvula)), JSON.stringify(b.json && b.json.app.commandDevices))
@@ -120,6 +120,13 @@ try {
   const volta = await comando(chavePantanal, id(valvula), { method: 'setValve', params: { open: estadoInicial } })
   verifica('B5', 'setValve devolve o estado inicial', volta.status === 200 && volta.json.state.valveOpen === estadoInicial)
   if (volta.status === 200) estadoInicial = null
+
+  // aplicação criada sem access é de leitura: lê, mas o comando é recusado mesmo para o Responsável
+  const l = await api(PANTANAL, 'POST', '/iot/apps/' + UNIX, { name: 'E2E leitura (Pantanal)', description: 'teste 33', devices: [id(valvula), id(nivel)] })
+  if (l.status === 201) criadas.push({ id: l.json.app.id })
+  verifica('B6', 'sem access a aplicação é de leitura (access read, nada comandável)', l.status === 201 && l.json.app.access === 'read' && l.json.app.commandDevices.length === 0, String(l.status))
+  const recusado = await comando(l.json.key, id(valvula), { method: 'getState' })
+  verifica('B7', 'comando pela chave de leitura é recusado (403)', recusado.status === 403, String(recusado.status))
 
   // --- C. validações
   verifica('C1', 'corpo sem method é recusado (400)', (await comando(chavePantanal, id(valvula), { params: {} })).status === 400)
