@@ -17,9 +17,9 @@ import { T, call, must, list, page, sleep } from '../rbac/lib.mjs'
 
 const APLICAR = process.argv.includes('--aplicar')
 const CENARIO = [
-  { email: 'pesquisador.gadodecorte@embrapa.br', nome: 'Pesquisador', sobrenome: 'da Gado de Corte', unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
+  { email: 'pesquisador.gadodecorte@embrapa.br', nome: 'Pesquisador', sobrenome: 'da Gado de Corte', unidade: 'Embrapa Gado de Corte', local: 'Campo experimental – Campo Grande/MS' },
   { email: 'pesquisador.pecuariasul@embrapa.br', nome: 'Pesquisador', sobrenome: 'da Pecuária Sul', unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },
-  { email: 'pesquisador.pantanal@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pantanal', unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal' },
+  { email: 'pesquisador.pantanal@embrapa.br', nome: 'Pesquisador', sobrenome: 'do Pantanal', unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim' },
   // o analista de TI organiza o projeto (Architect no Embrapa I/O), mas não responde por nenhuma localidade:
   // é usuário da Embrapa Sede (Unidade central, sem localidade), sem nenhum grupo
   { email: 'analista.ti@embrapa.br', nome: 'Analista', sobrenome: 'de TI', unidade: 'Embrapa Sede', local: null }

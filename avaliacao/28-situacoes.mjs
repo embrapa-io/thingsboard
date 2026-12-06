@@ -22,7 +22,7 @@ const API = 'http://localhost:8090'
 const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const INTEGRANTE = 'integrante.pantanal@embrapa.br'
 const ANALISTA = 'analista.ti@embrapa.br'  // Architect do projeto
-const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
+const NHUMIRIM = 'Campo experimental Fazenda Nhumirim'
 const CINCO_CRUZES = 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS'
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`
 const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkSelected === 'function'`

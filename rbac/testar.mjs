@@ -76,7 +76,10 @@ try {
   verifica('R2', !!(gDisp && gPain && gResp && gEq && gDisp.id.id === grupos.dispositivos),
     `os 4 grupos existem na unidade com os nomes esperados (${[gDisp, gPain, gResp, gEq].filter(Boolean).length}/4)`)
   const vinc = gResp && gEq ? [...list(await T('GET', `/api/userGroup/${gResp.id.id}/groupPermissions`)), ...list(await T('GET', `/api/userGroup/${gEq.id.id}/groupPermissions`))] : []
-  verifica('R3', vinc.length === 6, `6 vínculos de papel criados (${vinc.length})`)
+  verifica('R3', vinc.length === 7, `7 vínculos de papel criados (${vinc.length})`)
+  const papelRel = await papel(NOMES.relatorios)
+  verifica('R3b', !!papelRel && list(await T('GET', `/api/userGroup/${gResp.id.id}/groupPermissions`)).some(p => p.roleId && p.roleId.id === papelRel.id.id),
+    'os Responsáveis da localidade nova já recebem o papel Relatórios')
 
   // --- responsável: primeiro alguém de outra unidade (deve recusar), depois o certo
   const definirResp = async email => {

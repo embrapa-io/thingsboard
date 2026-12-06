@@ -2,7 +2,7 @@
 // localidades (Laboratório, Casa de vegetação, Campo experimental), então só recebe mensagens
 // desses assets. Toda mensagem segue também para a raiz, que não é alterada.
 //
-//   asset criado na unidade  → cria os 4 grupos e os 6 vínculos; grava laboratorioGrupos
+//   asset criado na unidade  → cria os 4 grupos e os 7 vínculos; grava laboratorioGrupos
 //   atributo "responsavel"   → confere se a pessoa é da mesma unidade e a põe em Responsáveis
 //
 // As chamadas à API usam a chave da conta de serviço (papel mínimo "Serviço · Laboratórios").
@@ -83,6 +83,7 @@ return {msg: {}, metadata: metadata, msgType: msgType};`, i, 2)
     ['Responsáveis: Edição nos dispositivos', 'gResp', papeis.edicao, 'gDisp', 'DEVICE'],
     ['Responsáveis: Edição nos painéis', 'gResp', papeis.edicao, 'gPain', 'DASHBOARD'],
     ['Responsáveis: Interface', 'gResp', papeis.interface, null, null],
+    ['Responsáveis: Relatórios', 'gResp', papeis.relatorios, null, null],
     ['Equipe: Leitura nos dispositivos', 'gEq', papeis.leitura, 'gDisp', 'DEVICE'],
     ['Equipe: Leitura nos painéis', 'gEq', papeis.leitura, 'gPain', 'DASHBOARD'],
     ['Equipe: Interface', 'gEq', papeis.interface, null, null]

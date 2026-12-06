@@ -19,9 +19,9 @@ const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
 const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const LOCAL = {
-  cerrado: { unidade: 'Embrapa Gado de Corte', local: 'Campo experimental da Embrapa Gado de Corte – Campo Grande/MS' },
+  cerrado: { unidade: 'Embrapa Gado de Corte', local: 'Campo experimental – Campo Grande/MS' },
   pampa: { unidade: 'Embrapa Pecuária Sul', local: 'Campo experimental Fazenda Cinco Cruzes – Bagé/RS' },
-  pantanal: { unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal' }
+  pantanal: { unidade: 'Embrapa Pantanal', local: 'Campo experimental Fazenda Nhumirim' }
 }
 // Tabela 3.1 da qualificação: tipo de dispositivo e as chaves que o simulador envia
 const SENSORES = [

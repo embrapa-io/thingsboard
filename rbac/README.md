@@ -29,7 +29,7 @@ Nenhum papel concede `RPC_CALL`, campos calculados, rule chains, `IMPERSONATE`,
 
 1. O gestor cria o asset com um dos perfis acima, dentro da unidade.
 2. A rule chain `Embrapa · Criar laboratório`, ligada a esses perfis, cria os 4 grupos e
-   os 6 vínculos. Ela grava `laboratorioStatus` e `laboratorioGrupos` no asset.
+   os 7 vínculos (o 7º é o papel Relatórios para os Responsáveis). Ela grava `laboratorioStatus` e `laboratorioGrupos` no asset.
 3. O gestor grava o atributo de servidor `responsavel` (e-mail). A regra confere se a pessoa
    é da mesma unidade e a põe em Responsáveis, gravando `responsavelStatus`. Se der erro,
    grava o motivo em `responsavelErro`.
@@ -70,7 +70,7 @@ Antes de `migrar.mjs --aplicar`, faça o backup do banco, com `pg_dump` dentro d
 ## Resultado do teste (2026-11-02): 29 de 29
 
 - **Gestor:** cria o laboratório; põe pessoas nos grupos; lê os sensores da unidade. Recebe 403 para ler token, mandar RPC, criar papel e vincular papéis.
-- **Regra:** cria os 4 grupos e os 6 vínculos; recusa responsável de outra unidade; põe o responsável certo no grupo.
+- **Regra:** cria os 4 grupos e os 7 vínculos; recusa responsável de outra unidade; põe o responsável certo no grupo.
 - **Responsável:** cadastra sensor, lê o token e cria painel. Recebe 403 para RPC e rule chains.
 - **Integrante:** vê o sensor e o painel. Recebe 403 para token, cadastro e gravação de atributo.
 - **Outra unidade:** recebe 403 no sensor, no painel e no laboratório.
@@ -119,14 +119,22 @@ migrados e as 7 `AccessibleBy`. O laboratório de cada dispositivo vem só do gr
 Conferência depois: o backend lista os 7 laboratórios. fdsfds vê os 6 sensores do PAVAP. O
 gestor da Gado de Corte vê os 10 sensores da unidade. `testar.mjs` passou com 26 de 26.
 
-## Piloto de Relatórios (2026-11-19)
+## Relatórios
 
 Papel genérico `Relatórios` (Report Template: ler/criar/alterar/apagar; Report: ler/criar/apagar; Job: ler/criar;
-Scheduler Event: ler/criar/alterar/apagar), atribuído **só** ao grupo "Campo experimental Fazenda Nhumirim – Embrapa
-Pantanal · Responsáveis". Com ele, o Responsável cria modelos CSV/PDF, gera e agenda relatórios, sempre com os dados
-que ele enxerga. Criado por `avaliacao/32-relatorios-piloto.mjs`; para tirar a atribuição:
-`node avaliacao/32-relatorios-piloto.mjs --desfazer-papel`. Estender a outras localidades está para decidir: o
-papel genérico vale para a unidade inteira, e Responsáveis de laboratórios diferentes veriam os modelos uns dos outros.
+Scheduler Event: só ler), atribuído a **todos** os grupos "<localidade> · Responsáveis"
+(piloto só na Fazenda Nhumirim em 2026-11-19; estendido em 2026-12-06). Com ele, o Responsável cria modelos
+CSV/PDF e gera relatórios, sempre com os dados que ele enxerga. **Não agenda:** o Scheduler não confere
+permissão no dispositivo alvo, e com Scheduler Event: criar qualquer Responsável agendava RPC em qualquer
+dispositivo do tenant pelo id, até de outra Unidade (`avaliacao/41-agendamento-edge.mjs`, G2 e G3). Por isso o
+papel ficou só com leitura de agendamentos (2026-12-06). Equipe e gestores não recebem.
+
+- `node relatorios.mjs` mostra o que falta; `--aplicar` cria o papel se faltar e atribui; `--remover` tira de todos.
+- **Localidade nova:** a regra "Embrapa · Criar laboratório" já atribui o papel aos Responsáveis (7º vínculo; `testar.mjs` R3b).
+  O script serve para as localidades anteriores e para conferir.
+- Limite aceito: o papel genérico vale para a Unidade inteira, então Responsáveis de localidades diferentes da
+  mesma Unidade veem e podem alterar os modelos e agendamentos uns dos outros (os dados do relatório continuam
+  limitados ao que cada um lê).
 
 ## Integração com o Embrapa I/O
 

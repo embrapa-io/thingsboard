@@ -25,7 +25,7 @@ const PERMISSOES = {
   SCHEDULER_EVENT: ['READ', 'CREATE', 'WRITE', 'DELETE']
 }
 const FUSO = 'America/Campo_Grande'
-const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
+const NHUMIRIM = 'Campo experimental Fazenda Nhumirim'
 const MODELO = 'Fazenda Nhumirim · Telemetria das últimas 24 h'
 const PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const OUTROS = ['pesquisador.gadodecorte@embrapa.br', 'pesquisador.pecuariasul@embrapa.br', 'integrante.pantanal@embrapa.br']

@@ -20,7 +20,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const EDGE_NOME = 'Edge01'
 const PANTANAL = 'Embrapa Pantanal'
 const GADO = 'Embrapa Gado de Corte'
-const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
+const NHUMIRIM = 'Campo experimental Fazenda Nhumirim'
 const PAVAP = 'Laboratório de Parasitologia Veterinária Aplicada (PAVAP)'
 const GRUPOS = lab => ({ DEVICE: [`${lab} · Dispositivos`], USER: [`${lab} · Responsáveis`, `${lab} · Equipe`], DASHBOARD: [`${lab} · Painéis`] })
 

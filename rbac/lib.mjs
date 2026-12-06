@@ -32,6 +32,7 @@ export const NOMES = {
   interface: 'Interface',
   leituraUnidade: 'Unidade · Leitura',
   criacao: 'Unidade · Criação de laboratórios',
+  relatorios: 'Relatórios',
   servico: 'Serviço · Laboratórios',
   grupoServico: 'Serviço · Laboratórios',
   contaServico: 'servico.laboratorios@embrapa.local',
@@ -77,6 +78,14 @@ export const PAPEIS = {
     permissions: [...LEITURA, 'CREATE', 'WRITE', 'WRITE_ATTRIBUTES', 'DELETE', 'READ_CREDENTIALS'] },
   interface: { name: NOMES.interface, type: 'GENERIC',
     permissions: { PROFILE: ['ALL'], ...Object.fromEntries(RECURSOS_INTERFACE.map(r => [r, ['READ']])) } },
+  // módulo Relatórios do PE (modelos, geração e agendamento); vai para todo grupo de Responsáveis
+  relatorios: { name: NOMES.relatorios, type: 'GENERIC', permissions: {
+    REPORT_TEMPLATE: ['READ', 'CREATE', 'WRITE', 'DELETE'],
+    REPORT: ['READ', 'CREATE', 'DELETE'],
+    JOB: ['READ', 'CREATE'],
+    // só leitura: o Scheduler não confere permissão no dispositivo alvo; com CREATE, qualquer Responsável agenda
+    // RPC em qualquer dispositivo do tenant pelo id, até de outra Unidade (avaliacao/41-agendamento-edge.mjs G2/G3)
+    SCHEDULER_EVENT: ['READ'] } },
   leituraUnidade: { name: NOMES.leituraUnidade, type: 'GENERIC',
     permissions: Object.fromEntries(RECURSOS_UNIDADE.map(r => [r, LEITURA])) },
   criacao: { name: NOMES.criacao, type: 'GENERIC', permissions: {

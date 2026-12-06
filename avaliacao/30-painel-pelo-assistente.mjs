@@ -20,7 +20,7 @@ const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
 const CERRADO = 'pesquisador.gadodecorte@embrapa.br', PAMPA = 'pesquisador.pecuariasul@embrapa.br', PANTANAL = 'pesquisador.pantanal@embrapa.br'
 const INTEGRANTE = 'integrante.pantanal@embrapa.br'
-const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
+const NHUMIRIM = 'Campo experimental Fazenda Nhumirim'
 const SENSORES_PANTANAL = ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']
 // tipos de widget da lista fechada da rota de painéis; nenhum deles envia comando ao dispositivo
 const LEITURA = ['system.time_series_chart', 'system.cards.timeseries_table', 'system.cards.value_card', 'system.digital_gauges.gauge_justgage']

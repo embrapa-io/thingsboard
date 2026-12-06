@@ -19,7 +19,7 @@ const UNIX = 'pecuaria-corte'
 const API = 'http://localhost:8090'
 const PANTANAL = 'pesquisador.pantanal@embrapa.br', INTEGRANTE = 'integrante.pantanal@embrapa.br'
 const TITULO = 'Fazenda Nhumirim — Reservatório e válvula de água'
-const NHUMIRIM = 'Campo experimental Fazenda Nhumirim – Embrapa Pantanal'
+const NHUMIRIM = 'Campo experimental Fazenda Nhumirim'
 const SENSORES_PANTANAL = ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']
 const IOT = `typeof vm.handleAssetChange === 'function' && typeof vm.linkSelected === 'function'`
 const HOME = `typeof vm.projectIot === 'function' && typeof vm.projectTeam === 'function'`

@@ -2,7 +2,7 @@
 // remove papéis, grupos ou usuários existentes (a migração dos laboratórios atuais é outro script).
 //
 //   papéis: Laboratório · Leitura, Laboratório · Edição, Interface,
-//           Unidade · Leitura, Unidade · Criação de laboratórios, Serviço · Laboratórios
+//           Unidade · Leitura, Unidade · Criação de laboratórios, Serviço · Laboratórios, Relatórios
 //   conta de serviço (usuário do tenant com papel mínimo) e a chave de API dela
 //   perfil de asset "Laboratório" com a rule chain "Embrapa · Criar laboratório"
 //
