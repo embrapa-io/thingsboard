@@ -11,7 +11,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { abrir, sleep } from './_navegador.mjs'
+import { abrir, sleep, noTexto } from './_navegador.mjs'
 import { login } from './_login.mjs'
 import { T, list, page } from '../rbac/lib.mjs'
 
@@ -91,7 +91,7 @@ let painelId = null
     await nav.esperar(`!!(window.__vm(vm => ${EMBED}) || {}).link`, 30000)
     await sleep(1200)
     link = await nav.vm(EMBED, `return vm.link`)
-    await nav.print('71-pantanal-link-gerado')
+    await nav.print('71-pantanal-link-gerado', { destacar: noTexto('.v-dialog--active .v-btn', 'Copiar link') })
     verifica('K1', 'o pesquisador do Pantanal (Responsável) gera o link pela tela', /\/iot\/screen\/[A-Za-z0-9_-]{12}$/.test(link || ''), link ? 'link gerado' : 'sem link')
   } finally { nav.fechar() }
 }
@@ -146,7 +146,8 @@ try {
     await nav.esperar(`!!(window.__vm(vm => ${EMBED}) || {}).link`, 20000)
     await nav.vm(EMBED, `vm.confirmRevoke = true; return true`)
     await sleep(1000)
-    await nav.print('74-pantanal-revogar-link')
+    // dois botões "Revogar link" (o da janela e o da confirmação): destaca o da confirmação, que vem depois
+    await nav.print('74-pantanal-revogar-link', { destacar: `[...document.querySelectorAll('.v-dialog--active .v-btn')].filter(b => b.offsetParent !== null && b.textContent.includes('Revogar link')).pop()` })
     await nav.vm(EMBED, `await vm.revoke(); return true`)
     await sleep(2500)
   } finally { nav.fechar() }

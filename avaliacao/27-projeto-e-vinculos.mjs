@@ -12,7 +12,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { abrir, sleep } from './_navegador.mjs'
+import { abrir, sleep, noTexto } from './_navegador.mjs'
 import { login } from './_login.mjs'
 
 const PROJETO = { name: 'Pecuária de Corte Integrada', unix: 'pecuaria-corte' }
@@ -103,7 +103,12 @@ const projetoDe = async email => { const r = await apiComo(email, 'GET', '/proje
     }
     await sleep(2500)
     verifica('P2', 'projeto aparece na tela inicial do analista', await projetoNaHome(nav))
-    await nav.print('04-analista-projeto-criado')
+    // a Equipe fica no menu ⋮ do card: o print mostra o menu aberto com "Equipe" destacado
+    await nav.js(`${noTexto('.v-card__title .v-btn', 'more_vert')}.click(); true`)
+    await sleep(800)
+    await nav.print('04-analista-projeto-criado', { destacar: noTexto('.menuable__content__active .v-list-item', 'Equipe') })
+    await nav.js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); true`)
+    await sleep(500)
 
     // convites
     await abrirDialogo(nav, 'projectTeam')
@@ -169,8 +174,6 @@ for (const [i, p] of PESQUISADORES.entries()) {
     await nav.esperar(`(() => { const vm = window.__vm(vm => ${IOT}); return vm && !vm.loadingAvailable && (vm.available.length > 0 || vm.linked.length > 0) })()`, 25000)
     await sleep(2500)
     const disponiveis = await nav.vm(IOT, `return vm.available.map(d => d.name)`)
-    // só regrava o print quando há o que vincular (numa nova rodada sem --refazer a lista vem vazia)
-    if (disponiveis.length) await nav.print(`${n2}-${p.bioma}-disponiveis`)
     const jaVinculados = await nav.vm(IOT, `return vm.linked.map(d => d.name)`)
     verifica(`V${i}c`, `Disponíveis + Vinculados do ${p.bioma} = sensores da Tabela 3.1 da Unidade`, igual(new Set([...disponiveis, ...jaVinculados.filter(x => p.sensores.includes(x))]), p.sensores), disponiveis.join(', '))
     // a tela vincula pelas caixas de seleção e pelo botão "Vincular" (linkSelected), um ou vários de uma vez
@@ -178,6 +181,8 @@ for (const [i, p] of PESQUISADORES.entries()) {
     if (marcar.length) {
       await nav.vm(IOT, `vm.selectedForLink = vm.available.filter(d => ${JSON.stringify(marcar)}.includes(d.name)).map(d => d.deviceId); return vm.selectedForLink.length`)
       await sleep(800)
+      // print com os sensores marcados e o botão "Vincular" destacado (só quando há o que vincular)
+      await nav.print(`${n2}-${p.bioma}-disponiveis`, { destacar: `[...document.querySelectorAll('.v-dialog--active .v-btn')].find(b => b.offsetParent !== null && b.textContent.includes('Vincular') && !b.disabled)` })
       await nav.vm(IOT, `await vm.linkSelected(); return true`)
       await sleep(1500)
     }

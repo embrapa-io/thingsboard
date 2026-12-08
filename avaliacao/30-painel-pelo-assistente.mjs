@@ -98,7 +98,7 @@ for (const [email, n, nome] of [[PANTANAL, 65, 'pantanal'], [INTEGRANTE, 67, 'in
   const nav = await abrir(email, { largura: 1440, altura: 900 })
   try {
     await nav.inicio(); await abrirIot(nav, 2)
-    await nav.print(`${n}-${nome}-aba-paineis`)
+    await nav.print(`${n}-${nome}-aba-paineis`, email === PANTANAL ? { destacar: `[...document.querySelectorAll('.v-dialog--active tr')].find(r => r.textContent.includes(${JSON.stringify(spec.title)}))?.querySelector('.v-btn')` } : {})
     const sessao = await api(email, 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id } })
     if (sessao.status === 200) {
       // a URL leva o token da sessão: não é impressa nem gravada

@@ -13,7 +13,7 @@ import crypto from 'node:crypto'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { abrir, sleep } from './_navegador.mjs'
+import { abrir, sleep, noTexto } from './_navegador.mjs'
 import { login } from './_login.mjs'
 import { T, call, must, list, page } from '../rbac/lib.mjs'
 
@@ -75,10 +75,10 @@ const clicarTexto = (nav, seletor, texto) => nav.js(`(() => { const el = [...doc
     await nav.inicio(); await abrirIot(nav, 1)
     const itens = await abrirMenu(nav, 'Colar GPS do Pampa 07')
     verifica('A1', 'menu ⋮ do sensor que o pesquisador do Pampa vinculou tem "Desvincular"', (itens || []).includes('Desvincular'), (itens || []).join(' / '))
-    await nav.print('40-pampa-menu-sensor-proprio')
+    await nav.print('40-pampa-menu-sensor-proprio', { destacar: noTexto('.menuable__content__active .v-list-item', 'Desvincular') })
     await clicarTexto(nav, '.menuable__content__active .v-list-item', 'Desvincular')
     await sleep(800)
-    await nav.print('41-pampa-confirmar-desvincular')
+    await nav.print('41-pampa-confirmar-desvincular', { destacar: noTexto('.v-dialog--active button', 'Desvincular') })
     await clicarTexto(nav, '.v-dialog--active button', 'Desvincular')
     await nav.esperar(`!(window.__vm(vm => ${IOT}) || {}).linked.some(d => d.name === 'Colar_GPS_Pampa_07')`, 15000)
     await sleep(1500)
@@ -140,9 +140,9 @@ const clicarTexto = (nav, seletor, texto) => nav.js(`(() => { const el = [...doc
 
   const sensoresDele = (await (await fetch(API + '/iot/sensors', { headers: { Authorization: 'Bearer ' + await tokenDe(INTEGRANTE) } })).json())
   const nomes = (sensoresDele.sensors || []).map(s => s.name)
-  // painel do projeto: entrar no projeto dá leitura aos sensores vinculados a ele, de todas as Unidades
-  const doProjeto = (await (await fetch(API + '/iot/devices/linked/' + UNIX, { headers: { Authorization: 'Bearer ' + await tokenDe(INTEGRANTE) } })).json()).map(d => d.name)
-  verifica('D1', 'integrante, como membro do projeto, lê no ThingsBoard os sensores vinculados ao projeto, e só eles', nomes.length === doProjeto.length && doProjeto.every(n => nomes.includes(n)), nomes.join(', '))
+  // sem o painel do projeto (ADR 0002), o integrante lê no ThingsBoard só os sensores da localidade dele
+  const daNhumirim = ['Medidor_Nivel_Reservatorio_Pantanal_02', 'Valvula_Agua_Remota_Pantanal_01']
+  verifica('D1', 'integrante lê no ThingsBoard só os sensores da Fazenda Nhumirim', nomes.length === daNhumirim.length && daNhumirim.every(n => nomes.includes(n)), nomes.join(', '))
 
   const nav = await abrir(INTEGRANTE)
   try {
@@ -194,7 +194,7 @@ const SENSORES_PAMPA = ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sens
       previa && previa.transfer.length === 0 && SENSORES_PAMPA.every(n => previa.unlink.includes(n)), previa ? previa.unlink.join(', ') : 'sem prévia')
     await nav.vm(SAIR, `vm.aware = true; return true`)
     await sleep(800)
-    await nav.print('47-pampa-sair-do-projeto')
+    await nav.print('47-pampa-sair-do-projeto', { destacar: noTexto('.v-dialog--active button', 'Sair') })
     await clicarTexto(nav, '.v-dialog--active button', 'Sair')
     await nav.esperar(`!(window.__vm(vm => ${HOME}) || { projects: [] }).projects.some(p => p.unix === ${JSON.stringify(UNIX)})`, 20000)
     await sleep(1500)
@@ -230,20 +230,49 @@ const SENSORES_PAMPA = ['Balanca_Passagem_Pampa_03', 'Colar_GPS_Pampa_07', 'Sens
   // o gestor põe o integrante também em Responsáveis (temporário); o escopo do backend fica 30 s em cache
   must(await T('POST', `/api/entityGroup/${grupos.responsaveis}/addEntities`, [pessoa.id.id]), 'pôr integrante em Responsáveis')
   await sleep(31000)
+  // o pesquisador do Pantanal volta com o papel que tinha (ele é Architect do projeto a partir do passo 10)
+  let papelPantanal = 'Developer'
   try {
     const time = await equipe()
-    const r = await api(ANALISTA, 'POST', '/team', { unix: UNIX, team: time.filter(m => m.email !== PANTANAL) })
-    const passou = ((r.json && r.json.devices && r.json.devices.transfer) || []).map(d => d.name + ' → ' + d.to)
-    verifica('F1', 'ao tirar o pesquisador do Pantanal, os 2 vínculos dele passam para o outro Responsável da Fazenda Nhumirim no projeto',
-      r.status === 200 && passou.length === 2 && passou.every(x => x.endsWith(INTEGRANTE)) && (r.json.devices.unlink || []).length === 0, passou.join(', ') || JSON.stringify(r.json))
+    papelPantanal = (time.find(m => m.email === PANTANAL) || {}).role || 'Developer'
+    // o analista tira o pesquisador do Pantanal pela tela Equipe do projeto
+    const TIME = `typeof vm.deleteItemConfirm === 'function' && vm.dialog`
+    const nav = await abrir(ANALISTA, { altura: 1000 })
+    try {
+      await nav.inicio()
+      await nav.vm(HOME, `const p = (vm.projects || []).find(p => p.unix === ${JSON.stringify(UNIX)}); vm.projectTeam(p); return true`)
+      await nav.esperar(`!!window.__vm(vm => ${TIME})`)
+      await nav.vm(TIME, `vm.deleteItem(vm.team.find(m => m.email === ${JSON.stringify(PANTANAL)})); return true`)
+      await sleep(800)
+      await nav.print('49a-analista-tirar-pantanal-da-equipe', { destacar: noTexto('.v-dialog--active button', 'Sim') })
+      await nav.vm(TIME, `vm.deleteItemConfirm(); return true`)
+      await sleep(800)
+      await clicarTexto(nav, '.v-dialog--active button', 'Salvar')
+      await nav.esperar(`[...document.querySelectorAll('.v-snack__content')].some(e => /passaram para outro Responsável/.test(e.textContent))`, 30000)
+      await sleep(800)
+      const msg = await nav.js(`[...document.querySelectorAll('.v-snack__content')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()).join(' ')`)
+      verifica('F1', 'ao tirar o pesquisador do Pantanal pela tela Equipe, a mensagem diz que os 2 vínculos passaram para outro Responsável',
+        /2 dispositivos IoT passaram para outro Responsável/.test(msg) && !/desvinculad/.test(msg), msg)
+      await nav.print('49b-analista-equipe-salva-vinculos-transferidos')
+    } finally { nav.fechar() }
     const agora = (await vinculados(CERRADO)).filter(d => SENSORES_PANTANAL.includes(d.name))
-    verifica('F2', 'os 2 sensores do Pantanal continuam no projeto', agora.length === 2, agora.map(d => d.name).join(', '))
+    verifica('F2', 'os 2 sensores do Pantanal continuam no projeto, agora vinculados pelo integrante',
+      agora.length === 2 && agora.every(d => d.linkedBy === INTEGRANTE), agora.map(d => d.name + ' → ' + d.linkedBy).join(', '))
+    // o integrante, que no 4.D não tinha Desvincular, agora responde pelos vínculos
+    const nav2 = await abrir(INTEGRANTE)
+    try {
+      await nav2.inicio(); await abrirIot(nav2, 1)
+      const itens = await abrirMenu(nav2, 'Válvula de água remota do Pantanal 01')
+      verifica('F2b', 'o integrante passa a ter "Desvincular" na válvula que assumiu', (itens || []).includes('Desvincular'), (itens || []).join(' / '))
+      await nav2.print('49c-integrante-menu-sensor-assumido')
+      await fecharMenu(nav2)
+    } finally { nav2.fechar() }
   } finally {
     // volta ao estado do passo 3: o integrante desfaz os vínculos (é quem vinculou agora), sai de Responsáveis,
     // e o pesquisador do Pantanal volta à equipe e vincula de novo
     for (const id of idsPantanal) await api(INTEGRANTE, 'DELETE', `/iot/devices/${UNIX}/${encodeURIComponent(id)}`)
     must(await T('POST', `/api/entityGroup/${grupos.responsaveis}/deleteEntities`, [pessoa.id.id]), 'tirar integrante de Responsáveis')
-    await garantirNaEquipe(PANTANAL)
+    await garantirNaEquipe(PANTANAL, papelPantanal)
     const religados = await Promise.all(idsPantanal.map(id => api(PANTANAL, 'POST', `/iot/devices/${UNIX}`, { deviceId: id })))
     verifica('F3', 'pesquisador do Pantanal de volta à equipe, com os 2 sensores vinculados (restauração)', religados.every(x => x.status === 201), religados.map(x => x.status).join(', '))
   }

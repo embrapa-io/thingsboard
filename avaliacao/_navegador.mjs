@@ -13,6 +13,8 @@ export const SITE = 'https://cpcg-237765.taild317c.ts.net'
 export const IMG = join(dirname(fileURLToPath(import.meta.url)), 'relatorio-ponta-a-ponta', 'img')
 export const sleep = ms => new Promise(r => setTimeout(r, ms))
 let proximaPorta = 9360
+// expressão JS: primeiro elemento visível do seletor cujo texto contém `texto` (para print(..., { destacar }))
+export const noTexto = (seletor, texto) => `[...document.querySelectorAll(${JSON.stringify(seletor)})].find(x => x.offsetParent !== null && x.textContent.replace(/\\s+/g, ' ').includes(${JSON.stringify(texto)}))`
 
 export async function abrir (email, { largura = 1366, altura = 900 } = {}) {
   mkdirSync(IMG, { recursive: true })
@@ -64,10 +66,20 @@ export async function abrir (email, { largura = 1366, altura = 900 } = {}) {
     },
     // Executa uma expressão com `vm` = componente que passa no teste (string JS com `vm`).
     vm: (teste, corpo) => js(`(async () => { const vm = window.__vm(vm => { try { return ${teste} } catch { return false } }); if (!vm) return '__sem_componente__'; ${corpo} })()`),
-    async print (nome) {
+    // destacar: expressão JS que devolve o elemento que será clicado em seguida; ganha um quadrado vermelho só no print
+    async print (nome, { destacar } = {}) {
       await sleep(600)
+      if (destacar) {
+        const ok = await js(`(() => { const el = ${destacar}; if (!el) return false; const r = el.getBoundingClientRect()
+          const d = document.createElement('div'); d.id = '__destaque'
+          Object.assign(d.style, { position: 'fixed', left: (r.left - 5) + 'px', top: (r.top - 5) + 'px', width: (r.width + 10) + 'px', height: (r.height + 10) + 'px',
+            border: '3px solid #e00', borderRadius: '6px', zIndex: 2147483647, pointerEvents: 'none', boxSizing: 'border-box' })
+          document.body.appendChild(d); return true })()`)
+        if (!ok) throw new Error(`print ${nome}: elemento a destacar não encontrado`)
+      }
       const arquivo = join(IMG, nome + '.png')
       writeFileSync(arquivo, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'))
+      if (destacar) await js(`document.getElementById('__destaque')?.remove(); true`)
       return arquivo
     },
     // no Windows o processo aberto pelo spawn sai logo e o navegador segue em outro: matar o spawn não fecha

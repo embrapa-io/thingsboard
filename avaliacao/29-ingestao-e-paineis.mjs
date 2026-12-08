@@ -202,7 +202,7 @@ for (const p of PAINEIS) {
   try {
     await nav.inicio(); await abrirIot(nav, 2)
     await sleep(2000)
-    await nav.print(`${p.print}-${p.bioma}-aba-paineis`)
+    await nav.print(`${p.print}-${p.bioma}-aba-paineis`, { destacar: `[...document.querySelectorAll('.v-dialog--active tr')].find(r => r.textContent.includes(${JSON.stringify(painel.title)}))?.querySelector('.v-btn')` })
     const sessao = await api(p.email, 'POST', '/iot/thingsboard/session', { target: { type: 'dashboard', id: painel.id } })
     if (sessao.status === 200) {
       // a URL leva o token da sessão: não é impressa nem gravada
